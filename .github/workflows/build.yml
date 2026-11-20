@@ -7,12 +7,21 @@ on:
 
 jobs:
   build:
-    runs-on: macos-14
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
 
       - name: Install XcodeGen
         run: brew install xcodegen
+
+      - name: Inject panel token
+        env:
+          PANEL_TOKEN: ${{ secrets.PANEL_TOKEN }}
+        run: |
+          if [ -n "$PANEL_TOKEN" ]; then
+            /usr/libexec/PlistBuddy -c "Add :PanelToken string $PANEL_TOKEN" Sources/Info.plist 2>/dev/null || \
+            /usr/libexec/PlistBuddy -c "Set :PanelToken $PANEL_TOKEN" Sources/Info.plist
+          fi
 
       - name: Generate Xcode project
         run: xcodegen generate
@@ -21,16 +30,6 @@ jobs:
         run: |
           set -o pipefail
           xcodebuild \
-            -project MuseShell.xcodeproj \
-            -scheme MuseShell \
-            -configuration Release \
-            -sdk iphoneos \
-            -destination 'generic/platform=iOS' \
-            -derivedDataPath build \
-            CODE_SIGNING_ALLOWED=NO \
-            CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGN_IDENTITY="" \
-            build | xcpretty || xcodebuild \
             -project MuseShell.xcodeproj \
             -scheme MuseShell \
             -configuration Release \
